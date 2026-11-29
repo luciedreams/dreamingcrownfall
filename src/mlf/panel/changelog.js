@@ -1,5 +1,8 @@
     // Newest first. The first entry is what What's new shows after a fresh install.
     const CHANGELOG = [
+        { v: '0.18.4', date: '2026-11-29', items: [
+            'The Stats tab is back, together with "Today in the game" on Home, the eight game-wide pieces in the HUD and Settings › Stats, because the public statistics page is online again. Like before, it is off until you switch it on in Settings › Stats.',
+        ] },
         { v: '0.18.3', date: '2026-11-27', items: [
             'Fixed: the VIP level in the account frames and on Home could lag behind the game and show too few points.',
         ] },
