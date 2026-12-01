@@ -2,6 +2,7 @@
     const CHANGELOG = [
         { v: '0.18.5', date: '2026-12-01', items: [
             'Fixed: a Visual Theme you bought and equipped in the game was covered by the app\'s own colours. With Crownfall as the app theme, the bars, bid buttons and gem icons now take the colours and pictures of your game theme, and its Site artwork shows on the game page too.',
+            'Fixed: while you are King, the King tile of your game theme could keep the basic green floor or miss its backdrop. It now gets redrawn in your theme.',
         ] },
         { v: '0.18.4', date: '2026-11-29', items: [
             'The Stats tab is back, together with "Today in the game" on Home, the eight game-wide pieces in the HUD and Settings › Stats, because the public statistics page is online again. Like before, it is off until you switch it on in Settings › Stats.',

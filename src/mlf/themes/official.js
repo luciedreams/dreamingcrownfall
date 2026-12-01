@@ -238,16 +238,26 @@
     // With an official theme on, the tile is checked every two seconds: a floor still in the basic
     // colour, or a missing backdrop, makes the next frame a full one (the retained scene's lane key no
     // longer matches, kingPane.js retainedPresentation), which the game then draws in the theme.
-    let officialKingRecipe = null;
-    function officialKingWatch() {
-        if (!officialKing) return;
-        fetch(`/materials/ui/themes/v1/${officialKing.id}/revisions/${officialKing.revision}.json`, { credentials: 'same-origin' })
-            .then(r => r.ok ? r.json() : null).then(j => { officialKingRecipe = j && j.kingTile ? j.kingTile : null; }).catch(() => {});
+    // A King tile theme equipped in the game's own inventory gets the same, but only while the player
+    // is King: other Kings bring their own themes, which this screen does not know.
+    function officialKingWatch(ref, onlyMine) {
+        if (!ref) return;
+        let recipe = null, me = null;
+        fetch(`/materials/ui/themes/v1/${ref.id}/revisions/${ref.revision}.json`, { credentials: 'same-origin' })
+            .then(r => r.ok ? r.json() : null).then(j => { recipe = j && j.kingTile ? j.kingTile : null; }).catch(() => {});
+        if (onlyMine) fetch('/api/auth/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null)
+            .then(j => { me = j && !j.isGuest && typeof j.displayName === 'string' ? j.displayName.trim().toLowerCase() : null; }).catch(() => {});
         let last = 0;
         setInterval(() => {
-            const k = officialKingRecipe;
+            const k = recipe;
             const st = k && document.querySelector('[data-role="king-shared-renderer-stage"]');
             if (!st || document.hidden || Date.now() - last < 4000) return;
+            if (onlyMine) {
+                // The name as the game shows it, minus its crown (as king-tile.js reads it).
+                const el = document.querySelector('[data-role="king-corner-name"]');
+                const name = el ? (el.textContent || '').replace(/^\s*\u{1F451}\uFE0F?\s*/u, '').trim().toLowerCase() : '';
+                if (!me || name !== me) return;
+            }
             const base = st.querySelector('[data-tile-surface="base"]');
             const art = st.querySelector('[data-tile-surface="king-artwork"]');
             const fill = base ? String(base.getAttribute('fill') || '').toLowerCase() : '';
@@ -258,7 +268,19 @@
             r.laneKey = '__dcf_official_refresh';
         }, 2000);
     }
+    // The King tile theme equipped in the game (0b keeps the official one in officialKing instead).
+    function officialEquippedKing() {
+        try {
+            const p = JSON.parse(localStorage.getItem(OFFICIAL_PREFS_KEY));
+            const k = p && p.kingTile;
+            return k && typeof k.id === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(k.id) && k.id !== 'basic'
+                && Number.isSafeInteger(k.revision) ? { id: k.id, revision: k.revision } : null;
+        } catch (e) { return null; }
+    }
     if (settings.officialTheme && officialKing) {
         officialSiteBackground();
-        officialKingWatch();
-    } else if (officialSiteId()) officialSiteBackground();
+        officialKingWatch(officialKing, false);
+    } else {
+        if (officialSiteId()) officialSiteBackground();
+        officialKingWatch(officialEquippedKing(), true);
+    }
