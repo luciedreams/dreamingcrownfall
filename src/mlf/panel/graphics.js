@@ -66,6 +66,36 @@
         text.textContent = g.text;
         top.append(seg, text);
         card.appendChild(top);
+
+        // Flat tile themes (game v1.0.x, graphicsQuality.js): the tile artwork and textures of a Visual
+        // Theme give way to its plain colours. The game turns it on by itself at the Minimal level, and
+        // Auto drops there whenever it runs at 50 FPS or less for a while. Its own button sits in the
+        // hidden panel too; a click on it (the game listens on the document) is its own path, storage
+        // included. The state is read off the page, not off the button, whose text can lag behind.
+        const flatBtn = soundEl('flat-tile-themes');
+        if (flatBtn) {
+            const wrap = document.createElement('div');
+            wrap.className = 'mcfo-set__item';
+            const row = document.createElement('label');
+            row.className = 'mcfo-set__row';
+            row.innerHTML = '<span class="mcfo-set__text"><span class="mcfo-set__label"></span>'
+                          + '<span class="mcfo-set__hint"></span></span>'
+                          + '<input type="checkbox" class="mcfo-switch__input">'
+                          + '<span class="mcfo-switch" aria-hidden="true"></span>';
+            row.querySelector('.mcfo-set__label').textContent = 'Flat tile themes';
+            row.querySelector('.mcfo-set__hint').textContent = 'Plain theme colours instead of the tile artwork and textures. '
+                + 'The game switches this on by itself at the Minimal level, which Auto reaches when it runs at 50 FPS or less for a while. '
+                + 'Switched off here, your theme keeps its pictures at every level.';
+            const input = row.querySelector('input');
+            input.checked = document.documentElement.hasAttribute('data-flat-tile-themes');
+            input.addEventListener('change', () => {
+                const btn = soundEl('flat-tile-themes');
+                if (btn && document.documentElement.hasAttribute('data-flat-tile-themes') !== input.checked) btn.click();
+                redraw();
+            });
+            wrap.appendChild(row);
+            card.appendChild(wrap);
+        }
         return card;
     }
 

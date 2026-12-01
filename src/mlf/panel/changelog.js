@@ -1,5 +1,8 @@
     // Newest first. The first entry is what What's new shows after a fresh install.
     const CHANGELOG = [
+        { v: '0.18.6', date: '2026-12-01', items: [
+            'Settings › Performance: the game\'s "Flat tile themes" switch is now there too, under the game\'s own graphics. The game turns it on by itself when Auto drops to Minimal, which hides the tile artwork of your Visual Theme; switch it off to keep the pictures.',
+        ] },
         { v: '0.18.5', date: '2026-12-01', items: [
             'Fixed: a Visual Theme you bought and equipped in the game was covered by the app\'s own colours. With Crownfall as the app theme, the bars, bid buttons and gem icons now take the colours and pictures of your game theme, and its Site artwork shows on the game page too.',
             'Fixed: while you are King, the King tile of your game theme could keep the basic green floor or miss its backdrop. It now gets redrawn in your theme.',
