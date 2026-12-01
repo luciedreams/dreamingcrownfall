@@ -169,13 +169,35 @@
         const m = /^#([0-9a-f]{6})$/i.exec(String(v || '').trim());
         return m ? [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)) : null;
     };
-    // The page part of the theme as the game keeps it (0b wrote it), or null.
+    // A Site theme equipped in the game's own inventory (bought in the shop, not picked from the list
+    // above) gets the same help on this screen: the bars in its colours, its pictures, its artwork.
+    // Only while no theme of ours is chosen (Crownfall) — a Basic or Deluxe theme the player picked
+    // still paints over it. Read once: the game itself reads its themes only when the page starts.
+    let officialEquippedMemo;
+    function officialEquippedId() {
+        if (officialEquippedMemo === undefined) {
+            officialEquippedMemo = null;
+            try {
+                const p = JSON.parse(localStorage.getItem(OFFICIAL_PREFS_KEY));
+                const id = p && p.mainPage && p.mainPage.id;
+                if (typeof id === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) && id !== 'basic') officialEquippedMemo = id;
+            } catch (e) {}
+        }
+        return officialEquippedMemo;
+    }
+    // The theme whose page part this screen follows: the official pick, else the game's own one.
+    function officialSiteId() {
+        if (settings.officialTheme) return settings.officialTheme.id;
+        return settings.themeId === 'original' ? officialEquippedId() : null;
+    }
+    // The page part of the theme as the game keeps it (0b or the game's inventory wrote it), or null.
     function officialSiteSection() {
-        if (!settings.officialTheme) return null;
+        const id = officialSiteId();
+        if (!id) return null;
         try {
             const p = JSON.parse(localStorage.getItem(OFFICIAL_PREFS_KEY));
             const m = p && p.mainPage;
-            return m && m.id === settings.officialTheme.id && m.mainPage && typeof m.mainPage === 'object' ? m.mainPage : null;
+            return m && m.id === id && m.mainPage && typeof m.mainPage === 'object' ? m.mainPage : null;
         } catch (e) { return null; }
     }
     // Only pictures from where the game itself takes them (visualThemes.js artwork()).
@@ -198,7 +220,7 @@
         Promise.all([import(base + 'visualThemes.js'), import(base + 'siteThemeBackground.js')]).then(([vt, bg]) => {
             if (typeof vt.readSiteTheme !== 'function' || typeof bg.applySiteThemeBackground !== 'function') return;
             const theme = vt.readSiteTheme();
-            if (!theme || theme.id !== settings.officialTheme.id) return;
+            if (!theme || theme.id !== officialSiteId()) return;
             bg.applySiteThemeBackground(document.documentElement, theme);
             if (!document.getElementById('dcf-official-site-css')) {
                 const st = document.createElement('style');
@@ -239,4 +261,4 @@
     if (settings.officialTheme && officialKing) {
         officialSiteBackground();
         officialKingWatch();
-    }
+    } else if (officialSiteId()) officialSiteBackground();

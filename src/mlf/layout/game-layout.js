@@ -66,7 +66,7 @@
             bidBg: `radial-gradient(120% 95% at 50% 0%, rgba(${line.join(', ')}, .26), rgba(${panel.join(', ')}, .98) 72%)`, bidText: text };
     }
     function glPalette() {
-        if (settings.officialTheme) return glOfficialPalette() || GL_APP;
+        if (officialSiteId()) return glOfficialPalette() || GL_APP;   // official pick or the game's own (3c)
         if (!document.documentElement.hasAttribute('data-mcfo-theme')) return GL_APP;
         const st = el => (el ? getComputedStyle(el) : null);
         const cell = st(glQ('[data-role="metric-cell"]')), val = st(glQ('[data-role="tickets"]')), btn = st(glQ('.mcfo-unbid'));
@@ -659,9 +659,10 @@
     // Values, states and the drinks' pictures follow the game every half second.
     // Official theme (3c): the pictures of the theme where the bars show the game's things — the currency
     // icons of the header cards, the gemstones of the theme, the ticket pictures of the game's bid buttons.
-    // Only while one is on; leaving it reloads the page, so nothing has to be put back.
+    // Only while one is on (or one equipped in the game, 3c officialSiteId); leaving it reloads the page,
+    // so nothing has to be put back.
     function glOfficialSkin() {
-        if (!settings.officialTheme) return;
+        if (!officialSiteId()) return;
         for (const ch of glBuilt.chips) {
             const val = glQ(`[data-role="${ch.roleName}"]`);
             const img = val && val.closest('[data-role="metric-cell"]')?.querySelector('img');
