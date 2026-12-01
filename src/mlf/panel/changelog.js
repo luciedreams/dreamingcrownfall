@@ -1,5 +1,8 @@
     // Newest first. The first entry is what What's new shows after a fresh install.
     const CHANGELOG = [
+        { v: '0.18.7', date: '2026-12-01', items: [
+            'Inventory: new page King Tile Layouts under King (game v1.0.5). See your layouts with the game\'s own preview, read their Defense Grid details and equip one for your next reign, or go back to the Default layout.',
+        ] },
         { v: '0.18.6', date: '2026-12-01', items: [
             'Settings › Performance: the game\'s "Flat tile themes" switch is now there too, under the game\'s own graphics. The game turns it on by itself when Auto drops to Minimal, which hides the tile artwork of your Visual Theme; switch it off to keep the pictures.',
         ] },

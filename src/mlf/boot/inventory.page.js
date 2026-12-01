@@ -38,6 +38,7 @@
             default_toll: '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5c0-1.4 5-1.4 5 0s-5 1.6-5 3 5 1.4 5 0"/>',
             wreaths: '<path d="M12 20c-5-1-8-5-8-10M12 20c5-1 8-5 8-10M6 9l-2 1M5 13l-2 0M8 16l-2 1M18 9l2 1M19 13l2 0M16 16l2 1"/>',
             royal_crests: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><circle cx="12" cy="11" r="3"/>',
+            king_tile_layouts: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v6M15 4v6M6 10v5M12 10v5M18 10v5M9 15v5M15 15v5"/>',
             marble_trails: '<circle cx="17" cy="7" r="3.5"/><path d="M14 9c-3 2-6 4-11 9M12 7c-3 1-5 3-8 6"/>',
             marble_borders: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/>',
             bidding_indicator_style: '<circle cx="6" cy="12" r="3.5"/><rect x="11" y="8" width="10" height="8" rx="2"/>',
@@ -68,6 +69,9 @@
             // The game draws their inventory page with the same marble-style code as wreaths
             // (equipment, /selected, /random-pool, /random-enabled), random resolves once per reign.
             MARBLE('royal_crests', 'Royal Crests', 'royal-crests', 'royalCrestRecipe', 'royalCrests/productPreview.js', 'renderRoyalCrestPreview', 'Crest', 'Royal Crests', 'No Crest', { group: 'King', crest: true }),
+            // King Tile Layouts (game v1.0.5, 01.12.2026): the Defense Grid of the king's wall. The game's own page
+            // (kingTileLayoutInventory.js) only equips: /selected with an id or null = Default; no random, no pool.
+            { id: 'king_tile_layouts', label: 'King Tile Layouts', group: 'King', kind: 'layout', url: '/api/inventory/king-tile-layouts', endpoint: 'king-tile-layouts', singular: 'Layout', plural: 'King Tile Layouts' },
             MARBLE('marble_trails', 'Marble Trails', 'marble-trails', 'marbleTrailRecipe', 'marbleTrails/productPreview.js', 'renderMarbleTrailPreview', 'Trail', 'Trails', 'No Trail', { companions: ['border'] }),
             MARBLE('marble_borders', 'Marble Borders', 'marble-borders', 'marbleBorderRecipe', 'marbleBorders/productPreview.js', 'renderMarbleBorderPreview', 'Border', 'Borders', 'No Border', { companions: ['trail'] }),
             MARBLE('bidding_indicator_style', 'Bidding Indicators', 'bidding-indicators', 'biddingIndicatorRecipe', 'biddingIndicators/productPreview.js', 'renderBiddingIndicatorPreview', 'Bidding Indicator', 'Bidding Indicators', 'Native default', { wide: true }),
@@ -180,6 +184,10 @@
                 (d.randomPoolInventoryItemIds || []).forEach(x => m.pool.add(String(x)));
                 m.random = d.randomEnabled === true;
                 m.poolLimit = Math.max(0, Math.trunc(Number(d.randomPoolLimit || 10) || 10));
+            } else if (p.kind === 'layout') {
+                // The default layout first, as the game shows it (its id is empty there; equipping sends null)
+                m.items = [{ inventoryItemId: LAYOUT_DEFAULT, displayName: 'Default King Tile Layout', rarity: 'default', systemDefault: true }, ...(d.items || [])];
+                m.sel.add(String((d.equipment || {}).inventoryItemId || LAYOUT_DEFAULT));
             } else if (p.kind === 'marble') {
                 const eq = d.equipment || {};
                 m.items = d.items || [];
@@ -234,7 +242,7 @@
         const pooled = m => m.p.kind === 'crown' || m.p.kind === 'marble';
 
         // ---- Miscellany (game v1.0.4) -----------------------------------------------------------
-        const THEME_BASIC = 'basic', FONT_DEFAULT = 'system_default_font';
+        const THEME_BASIC = 'basic', FONT_DEFAULT = 'system_default_font', LAYOUT_DEFAULT = 'system_default_layout';
         const THEME_SLOTS = [['normalTiles', 'Normal Tiles', 'Tiles'], ['kingTile', 'King Tile', 'King'], ['mainPage', 'Site Theme', 'Site']];
         // The game's own cards for Basic (all three slots) and the Basic site colours (Site Theme only).
         function themeBasics(entitlements) {
@@ -306,6 +314,7 @@
             ]);
             // Crests on their own: a game build without them must not take the whole inventory down.
             list.push(await get('royalCrests/productPreview.js').catch(() => ({})));
+            list.push(await get('kingTileLayoutProduct.js').catch(() => ({})));   // King Tile Layouts (game v1.0.5)
             // Miscellany (game v1.0.4), the same way: without them only the two Misc pages are missing.
             for (const f of ['visualThemes.js', 'visualThemeMiniature.js', 'playerFonts.js', 'inventoryFontScenes.js']) list.push(await get(f).catch(() => ({})));
             const all = Object.assign({}, ...list);
@@ -356,6 +365,12 @@
                     host.innerHTML = `<div class="mi-font${big ? ' mi-font--big' : ''}"><b></b>${big ? '<span></span>' : ''}</div>`;
                     mods.renderFontSpecimen(host.querySelector('b'), id, big ? (item.displayName || 'Default') : 'Aa ' + (item.displayName || 'Default'));
                     if (big) mods.renderFontSpecimen(host.querySelector('span'), id, 'MarbleMage · +1,250 pts');
+                    return;
+                }
+                if (p.kind === 'layout') {
+                    if (typeof mods.mountKingTileLayoutPreview !== 'function') { host.innerHTML = '<div class="mi-none">Preview unavailable</div>'; return; }
+                    const recipe = item.metadata ? item.metadata.kingTileLayoutRecipe : null;
+                    keep(mods.mountKingTileLayoutPreview(host, recipe, { compact: !big, player: m.player }));
                     return;
                 }
                 if (p.kind === 'marble') {
@@ -686,7 +701,8 @@
                 : p.kind === 'chat' || p.kind === 'font' ? mods.renderChatCosmeticComponents(i)
                 : p.aura ? mods.renderAuraComponents(i) : p.id === 'bidding_indicator_style' ? mods.renderBiddingIndicatorComponents(i)
                 : p.wreath ? mods.renderWreathComponents(i) : p.crest ? mods.renderRoyalCrestComponents(i) : p.id === 'marble_trails' ? mods.renderTrailComponents(i)
-                : p.kind === 'marble' ? mods.renderBorderComponents(i) : '', '');
+                : p.kind === 'marble' ? mods.renderBorderComponents(i)
+                : p.kind === 'layout' && i.metadata && i.metadata.kingTileLayoutRecipe ? mods.renderKingTileLayoutComponents(i.metadata.kingTileLayoutRecipe) : '', '');
             const prov = safe(() => mods.renderCosmeticProvenance(i), '');
             let actions = '';
             if (p.kind === 'title' || p.kind === 'toll') {
@@ -833,6 +849,11 @@
                     st.msg = ''; 
                 } else if (p.kind === 'chat') {
                     if (kind === 'equip') { await post('/api/inventory/chat-cosmetics/selected', { slotType: p.slot, inventoryItemId: isSystem(m, item) ? null : id }); await load(p.id, true); }
+                } else if (p.kind === 'layout') {
+                    if (kind === 'equip') {
+                        const r = await post('/api/inventory/king-tile-layouts/selected', { inventoryItemId: isSystem(m, item) ? null : id });
+                        if (r && r.equipment) d.equipment = r.equipment; else await load(p.id, true);
+                    }
                 } else if (p.kind === 'font') {
                     if (kind === 'font' || kind === 'equip') {
                         const which = kind === 'equip' ? 'ordinary' : extra;
@@ -1053,7 +1074,7 @@
 
         // ---- overview: everything you wear, one tile per slot --------------------------------------
         const SLOTS = [
-            ['crowns', 'Crown'], ['wreaths', 'Wreath'], ['royal_crests', 'Royal Crest'], ['royal_title', 'Royal Title'], ['default_toll', 'Default Toll'],
+            ['crowns', 'Crown'], ['wreaths', 'Wreath'], ['royal_crests', 'Royal Crest'], ['king_tile_layouts', 'King Tile Layout'], ['royal_title', 'Royal Title'], ['default_toll', 'Default Toll'],
             ['marble_borders', 'Border'], ['marble_trails', 'Trail'], ['bidding_indicator_style', 'Bidding Indicator'], ['rebellion_aura_style', 'Rebellion Aura'],
             ['chat_font_colors', 'Chat Font Color'], ['chat_background_style', 'Chat Background'], ['username_style', 'Username Style'], ['king_chat_bubble_style', 'King Chat Bubble'],
             ['visual_theme', 'Visual Themes'], ['chat_font_style', 'Font Styles'],
