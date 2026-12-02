@@ -554,6 +554,22 @@ ipcMain.on('dcf:stats:open', (_e, tab) => select(STATS, tab || undefined));
 ipcMain.handle('tabs:state', () => tabState());
 // Scoreboard (Spiel-Ebene): alle in dieser App angemeldeten Accounts werden dort hervorgehoben.
 ipcMain.handle('dcf:accounts:players', () => views.map(v => v.playerId).filter(Boolean));
+// Rival Kingdoms (0.19.0): je Account sein eigener „viewer“ aus /api/rival-kingdoms — über die Sitzung des
+// Accounts, also auch für Tabs, die gerade nicht vorn sind, und für Accounts, die noch keine 10 Tiles haben
+// (die stehen nicht in der Rangliste). Gäste fragt die Seite nicht.
+ipcMain.handle('dcf:rk:mine', async (_e, weekKey) => {
+    const q = /^\d{4}-\d{2}-\d{2}$/.test(String(weekKey || '')) ? '?weekKey=' + weekKey : '';
+    return Promise.all(views.filter(v => !v.guest && v.playerId).map(async v => {
+        const base = { playerId: v.playerId, name: label(v), avatar: v.avatar || '' };
+        try {
+            const r = await v.view.webContents.session.fetch('https://marblecrownfall.com/api/rival-kingdoms' + q,
+                { cache: 'no-store', credentials: 'include', headers: { accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+            if (!r.ok) return { ...base, viewer: null, error: 'HTTP ' + r.status };
+            const d = await r.json();
+            return { ...base, viewer: d.viewer || null };
+        } catch (e) { return { ...base, viewer: null, error: String(e?.message || e) }; }
+    }));
+});
 // Rechtsklick auf einen Account-Rahmen: Menü im sichtbaren Spiel-Tab direkt unter dem Rahmen.
 ipcMain.on('tabs:ctx', (_e, i, x) => {
     const v = views[i];

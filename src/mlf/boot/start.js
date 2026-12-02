@@ -1,6 +1,9 @@
     if (/^\/achievements\/?$/.test(location.pathname)) {
         try { achOverhaulBoot(); } catch (e) { console.warn('[DreamingCrownfall] new achievements page unavailable:', e.message); }
     }
+    if (/^\/rival-kingdoms\/?$/.test(location.pathname)) {
+        try { rkOverhaulBoot(); } catch (e) { console.warn('[DreamingCrownfall] Rival Kingdoms page unavailable:', e.message); }
+    }
     if (/^\/inventory\/?$/.test(location.pathname)) {
         try { invListCache(); } catch (e) { console.warn('[DreamingCrownfall] crown list cache unavailable:', e.message); }
         try { invRarityTap(); } catch (e) { console.warn('[DreamingCrownfall] rarity tiles unavailable:', e.message); }

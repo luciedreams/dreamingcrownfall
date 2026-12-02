@@ -23,6 +23,7 @@ function PAGE() {
         daily: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
         bag: '<path d="M6 7h12l1 14H5L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
         trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+        castle: '<path d="M4 21V9l2-1V4h3v3h2V4h2v3h2V4h3v4l2 1v12Z"/><path d="M10 21v-5a2 2 0 0 1 4 0v5"/>',
         medal: '<circle cx="12" cy="15" r="5"/><path d="M8.5 11.5 6 3h4l2 5 2-5h4l-2.5 8.5"/>',
         user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
         home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
@@ -260,6 +261,7 @@ const PAGE_CODE = `(${PAGE.toString()})()`;
 const GAME_PAGES = [
     ['box', 'Inventory', 'inventory-nav'], ['daily', 'Dailies', 'dailies-nav'], ['bag', 'Shop', 'shop-nav'],
     ['trophy', 'Leaderboards', 'leaderboards-nav'], ['medal', 'Achievements', 'achievements'], ['user', 'Profile', 'profile-nav'],
+    ['castle', 'Rival Kingdoms', 'rival-kingdoms'],
 ];
 
 // Anzeige des Update-Eintrags je Zustand des Updaters (updater.js).

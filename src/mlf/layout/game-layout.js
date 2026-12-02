@@ -114,6 +114,11 @@
             .dcf-gl-res__sep { width: 1px; height: 20px; background: rgba(var(--gl-line), .3); }
             .dcf-gl-res__ev { font-weight: 600; font-size: 12px; opacity: .8; }
             .dcf-gl-res__ev b { color: rgb(var(--gl-accent)); opacity: 1; }
+            .dcf-gl-res__rk { gap: 6px; font-weight: 800; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+            .dcf-gl-res__rk[hidden] { display: none; }
+            .dcf-gl-res__rk b { display: inline-flex; align-items: center; gap: 4px; padding: 1px 5px; border-radius: 6px; }
+            .dcf-gl-res__rk b.is-mine { background: rgba(255, 255, 255, .1); box-shadow: inset 0 -2px 0 currentColor; }
+            .dcf-gl-res__rk i { font-style: normal; opacity: .45; }
             .dcf-gl-res__nav { display: flex; gap: 2px; }
             .dcf-gl-res__nav button { width: 32px; height: 30px; display: grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 9px;
                 background: none; color: rgba(var(--gl-text), .8); cursor: pointer; }
@@ -527,6 +532,11 @@
         ev.className = 'dcf-gl-res__c dcf-gl-res__ev';
         ev.title = 'Upcoming tilesets';
         ev.addEventListener('click', e => { e.stopPropagation(); showEvents(ev); });
+        // Rival Kingdoms (0.19.0): only while a week runs, the kingdoms' score, yours marked; a click opens the page.
+        const rk = document.createElement('div');
+        rk.className = 'dcf-gl-res__c dcf-gl-res__rk';
+        rk.hidden = true;
+        rk.addEventListener('click', e => { e.stopPropagation(); glTogglePage('rival-kingdoms'); });
         const fps = document.createElement('span');
         fps.className = 'dcf-gl-res__fps';
         const sep2 = document.createElement('i');
@@ -548,7 +558,7 @@
             nav.append(b);
             pages.set(pg.page, b);
         }
-        res.append(sep, ev, fps, sep2, nav);
+        res.append(sep, ev, rk, fps, sep2, nav);
 
         // 2 hotbar
         const bar = document.createElement('div');
@@ -586,7 +596,7 @@
         atk.hidden = true;
         atk.innerHTML = '<i></i><span></span><small>click to cancel</small>';
         atk.addEventListener('click', e => { e.stopPropagation(); const s = GL_SLOTS.find(x => x.id === 'attack'); if (s) glFire(s); });
-        glBuilt = { res, chips, gems, gemNums, ev, fps, bar, buttons, pages, atk };
+        glBuilt = { res, chips, gems, gemNums, ev, rk, fps, bar, buttons, pages, atk };
         return glBuilt;
     }
 
@@ -700,8 +710,43 @@
         }
     }
 
+    // ---- Rival Kingdoms chip (0.19.0) --------------------------------------------------------------
+    // One request a minute, and only while this tab is in sight; the answer carries this account's
+    // kingdom (viewer.assignment), so every account tab marks its own.
+    const GL_RK = { red: ['Embercourt', '#ff868a', '\u2668'], blue: ['Tidemark', '#82caff', '\u224b'], orange: ['Copperreach', '#ffad71', '\u25a5'],
+        yellow: ['Sunspire', '#ffe278', '\u2600'], green: ['Alderwatch', '#82eaa8', '\u2766'], purple: ['Starveil', '#d2a8ff', '\u2727'] };
+    let glRkAt = 0, glRkBusy = false;
+    async function glRkPoll() {
+        if (!glOn || !glBuilt || glRkBusy || document.hidden || Date.now() - glRkAt < 60000) return;
+        glRkBusy = true;
+        glRkAt = Date.now();
+        try {
+            const r = await fetch('/api/rival-kingdoms', { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(8000) });
+            if (r.ok) glRkDraw(await r.json());
+        } catch (e) { /* the chip keeps its last state */ }
+        glRkBusy = false;
+    }
+    function glRkDraw(d) {
+        const el = glBuilt && glBuilt.rk;
+        if (!el) return;
+        const w = d && d.week;
+        const live = !!(w && w.state === 'live' && Date.now() < Number(w.endsAtMs) && Array.isArray(w.kingdoms) && w.kingdoms.length);
+        el.hidden = !live;
+        if (!live) return;
+        const mine = d.viewer && d.viewer.assignment && d.viewer.assignment.color;
+        const look = c => GL_RK[c] || [String(c), '#c8cdd6', '\u25c6'];
+        const ks = [...w.kingdoms].sort((a, b) => a.rank - b.rank);
+        const shown = ks.length <= 3 ? ks : ks.filter((k, i) => i < 2 || k.color === mine);
+        const html = shown.map(k => `<b class="${k.color === mine ? 'is-mine' : ''}" style="color:${look(k.color)[1]}">${look(k.color)[2]} ${number(k.score)}</b>`).join('<i>:</i>');
+        if (el.innerHTML !== html) el.innerHTML = html;
+        const t = 'Rival Kingdoms \u00b7 ' + ks.map(k => `${look(k.color)[0]} ${number(k.score)}`).join(' \u00b7 ')
+            + (mine ? ` \u00b7 your kingdom: ${look(mine)[0]}` : '') + ' \u00b7 click: standings';
+        if (el.title !== t && !el.matches(':hover')) el.title = t;
+    }
+
     function glTick() {
         if (!glOn || !glBuilt) return;
+        glRkPoll();
         glColours();
         glOfficialSkin();
         glPlaceParticipation();

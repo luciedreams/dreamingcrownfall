@@ -26,6 +26,9 @@
         // game's own header button, and the gear takes that button's place (section 11), so
         // without an entry of its own the page would have no way in at all.
         'credits':          { path: '/credits',       title: 'Credits'          },
+        // 0.19.0: the weekly kingdom event, with the app's own overview (boot/rival-kingdoms-boot.js).
+        // Slashed, like How to Play: /rival-kingdoms answers with a redirect.
+        'rival-kingdoms':   { path: '/rival-kingdoms/', title: 'Rival Kingdoms'   },
         'how-to-play-nav':  { path: '/how-to-play/',  title: 'How to Play'      },
         'terms-nav':        { path: '/legal/terms/',  title: 'Terms of Service' },
     };

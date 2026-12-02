@@ -51,6 +51,7 @@ if (host === 'marblecrownfall.com' || host.endsWith('.marblecrownfall.com')) {
             openLogs: () => ipcRenderer.send('dcf:logs:open'),
             addAccount: () => ipcRenderer.send('dcf:account:add'),
             ownPlayers: () => ipcRenderer.invoke('dcf:accounts:players'),
+            rkMine: (weekKey) => ipcRenderer.invoke('dcf:rk:mine', typeof weekKey === 'string' ? weekKey : ''),
             welcomeClaim: () => ipcRenderer.sendSync('dcf:welcome:claim'),
             displayHz: () => ipcRenderer.sendSync('dcf:display:hz'),
             officialThemes: () => ipcRenderer.sendSync('dcf:official:list'),
