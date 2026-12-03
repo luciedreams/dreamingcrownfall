@@ -77,6 +77,8 @@
     .ic.on { border-color: var(--gold); color: var(--gold); background: rgba(255, 211, 110, 0.08); }
     .ic.gear { color: var(--muted); }
     .ic svg { width: 18px; height: 18px; }
+    /* display: grid above beats the hidden attribute: switched-off Stats (and Home with one account) stayed visible. */
+    .ic[hidden] { display: none; }
 
     /* Fensterknöpfe: volle Leistenhöhe, wie in Spiel-Clients; Schließen wird rot */
     .wbs { display: flex; align-self: stretch; margin-left: 6px; }

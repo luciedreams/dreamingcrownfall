@@ -1,5 +1,8 @@
     // Newest first. The first entry is what What's new shows after a fresh install.
     const CHANGELOG = [
+        { v: '0.19.1', date: '2026-12-03', items: [
+            'Fixed: the Stats button in the top bar showed even with Stats switched off in Settings, and a click on it only jumped back to the game. It now only shows when Stats is on.',
+        ] },
         { v: '0.19.0', date: '2026-12-02', items: [
             'New: an own Rival Kingdoms page. One overview instead of the long column: the duel of the kingdoms with where their points come from (tiles, reign, captures) and who holds the Crown, all your accounts in this app with kingdom, rank, points, tiles still missing and projected prize, both prize rankings side by side with the pools, every Crown capture with its points, the rules in short (what gives how many Kingdom Points) and the past weeks. It refreshes every minute.',
             'While a week runs, the top bar shows the kingdoms\' score next to the tileset, your kingdom marked; a click opens the page. It is also in the Esc menu.',
