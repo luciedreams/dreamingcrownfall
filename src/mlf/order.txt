@@ -8,6 +8,7 @@ boot/achievements.page.js
 boot/achievements-boot.js
 boot/rival-kingdoms.page.js
 boot/rival-kingdoms-boot.js
+boot/no-call-the-run.js
 boot/start.js
 boot/official-theme.js
 boot/lane-tap.js
