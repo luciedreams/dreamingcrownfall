@@ -456,6 +456,21 @@ function signIn(v) {
         v.view.webContents.reload();
     } });
 }
+// Das Spiel schickt zur Anmeldung, sobald es den Account nicht als angemeldet führt — auch nach einem einzigen
+// gescheiterten /api/auth/me (Spiel: uiState 'auth_read_failure', Profil-Knopf wird zu „Sign in“). Dann war
+// die Sitzung aber noch gültig (Luce 08.12.: Anmeldedialog bei jedem Account beim ersten Öffnen des Profils).
+// Also erst selbst nachsehen: angemeldet → Tab neu laden, sonst wie bisher das Login-Fenster.
+const AUTH_ME_JS = `fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store', headers: { accept: 'application/json' } })
+    .then((r) => (r.ok ? r.json() : null)).then((d) => (d && typeof d.isGuest === 'boolean' ? d.isGuest === false : null)).catch(() => null)`;
+async function signInUnlessSignedIn(v, wc) {
+    const signedIn = await runInPage(wc, AUTH_ME_JS, 5000);
+    if (signedIn === true && views.includes(v)) {
+        console.log(`[dcf] ${label(v)}: Spiel wollte zur Anmeldung, Sitzung ist aber gültig, Tab wird neu geladen`);
+        wc.reload();
+        return;
+    }
+    signIn(v);
+}
 const isLoginStart = (url) => { try { const u = new URL(url); return isGame(u.hostname) && u.pathname.startsWith('/auth/twitch/start'); } catch { return false; } };
 
 // Ist die Seite im Tab so weit, dass man sie zeigen kann? Spielseite: Dokument komplett, Spiel hat sein
@@ -768,7 +783,7 @@ function wireGameContents(wc, v) {
     });
     wc.on('will-navigate', (e, url) => {
         // „Sign in“ des Spiels (Gast): Twitch im Login-Fenster statt im Tab.
-        if (isLoginStart(url) && views.includes(v)) { e.preventDefault(); signIn(v); return; }
+        if (isLoginStart(url) && views.includes(v)) { e.preventDefault(); signInUnlessSignedIn(v, wc); return; }
         if (!staysInApp(url)) { e.preventDefault(); shell.openExternal(url); }
     });
     wc.on('did-create-window', (child, { frameName }) => {

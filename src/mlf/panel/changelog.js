@@ -2,6 +2,7 @@
     const CHANGELOG = [
         { v: '0.20.1', date: '2026-12-08', items: [
             'The game\'s tutorials and tile tips are switched off in the app.',
+            'Fixed: when the game briefly lost track of your sign-in, opening the Profile asked you to sign in again. The app now checks first and only reloads the tab if you are still signed in.',
         ] },
         { v: '0.20.0', date: '2026-12-08', items: [
             'Call the Run is switched off in the app.',
