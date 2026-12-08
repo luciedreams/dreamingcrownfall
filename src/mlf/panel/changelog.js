@@ -1,5 +1,8 @@
     // Newest first. The first entry is what What's new shows after a fresh install.
     const CHANGELOG = [
+        { v: '0.20.1', date: '2026-12-08', items: [
+            'The game\'s tutorials and tile tips are switched off in the app.',
+        ] },
         { v: '0.20.0', date: '2026-12-08', items: [
             'Call the Run is switched off in the app.',
             'Updates can now be marked as required. The app then asks you to update before you keep playing.',
