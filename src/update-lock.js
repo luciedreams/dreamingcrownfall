@@ -54,7 +54,15 @@ module.exports = function startUpdateLock({ getWin, views, updater, onLock }) {
         view.setBackgroundColor('#120d1c');
         view.webContents.loadFile(path.join(__dirname, 'update-lock.html'));
         try { onLock(); } catch (e) { console.error(`[dcf] Pflicht-Update: ${e.message}`); }
-        layout();
+        // Wache: der Start (primeTabs) und andere Stellen holen Ansichten später wieder nach vorn — ein leerer,
+        // durchsichtiger Spiel-Tab lag dann über der Sperrseite und fing alle Klicks ab (Quit tat nichts, 08.12.).
+        const guard = () => {
+            for (const v of views) { try { if (v.view.getVisible()) v.view.setVisible(false); } catch {} }
+            const ch = win.contentView.children;
+            if (ch[ch.length - 1] !== view) layout();
+        };
+        guard();
+        setInterval(guard, 300);
         view.webContents.focus();
         updater?.check();
         setInterval(() => {
