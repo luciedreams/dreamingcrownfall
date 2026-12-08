@@ -14,6 +14,7 @@ const path = require('path');
 const gameSource = require('./game-source.js');
 const startNotifier = require('./notify.js');
 const startUpdater = require('./updater.js');
+const startUpdateLock = require('./update-lock.js');
 const loadAddons = require('./addons.js');
 const autostart = require('./autostart.js');
 const appSettings = require('./app-settings.js');
@@ -158,6 +159,7 @@ const webPrefs = (acc) => ({
 });
 
 let win = null, tabBar = null, tray = null, notifier = null, addons = null, updater = null, vitals = null;
+let updateLock = null;   // Pflicht-Update (update-lock.js): gesperrt = nur noch die Sperrseite
 let active = 0;
 const HOME = -1;      // active === HOME: der Home-Tab (Übersicht, erst ab zwei Accounts)
 const STATS = -2;     // active === STATS: die öffentliche MarbleMind-Seite (stats.js, nur mit Schalter)
@@ -412,6 +414,7 @@ function settle(wc) {
 }
 let shownFront = null;   // die Ansicht, die zuletzt nach vorn geholt wurde
 function show(i, statsTab) {
+    if (updateLock?.locked()) return;
     views.forEach((v, j) => v.view.setVisible(j === i || v.warming));
     home?.setVisible(i === HOME);
     if (i === STATS) stats.show(statsTab); else stats?.view()?.setVisible(false);
@@ -534,13 +537,14 @@ function layout() {
     const { width, height } = win.getContentBounds();
     const full = win.isFullScreen();
     const top = full ? 0 : TAB_BAR_HEIGHT;
-    tabBar.setVisible(!full);
+    tabBar.setVisible(!full && !updateLock?.locked());
     tabBar.setBounds({ x: 0, y: 0, width, height: TAB_BAR_HEIGHT });
     for (const v of views) v.view.setBounds({ x: 0, y: top, width, height: height - top });
     overlay?.setArea({ x: 0, y: top, width, height: height - top });
     home?.view.setBounds({ x: 0, y: top, width, height: height - top });
     stats?.view()?.setBounds({ x: 0, y: top, width, height: height - top });
     wiki?.view()?.setBounds({ x: 0, y: top, width, height: height - top });
+    updateLock?.layout();
 }
 
 ipcMain.on('tabs:select', (_e, i) => select(i));
@@ -978,6 +982,7 @@ function createTray() {
 function buildTrayMenu() {
     if (!tray) return;
     const show = () => { win.show(); win.focus(); };
+    if (updateLock?.locked()) { tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Show', click: show }, { type: 'separator' }, { label: 'Quit', click: () => app.quit() }])); return; }
     tray.setContextMenu(Menu.buildFromTemplate([
         { label: 'Show', click: show },
         { label: 'HUD (F2)', type: 'checkbox', checked: !!hud?.isOpen(), click: () => hud?.toggle() },
@@ -1031,6 +1036,14 @@ if (!app.requestSingleInstanceLock()) {
         createTray();
         startShortcuts({ setting: appSettings.get, onSettingsChange: appSettings.onChange, actions: shortcutActions });
         updater = startUpdater({ icon: ICON });
+        updateLock = startUpdateLock({ getWin: () => win, views, updater, onLock: () => {
+            tabBar?.setVisible(false);
+            home?.setVisible(false);
+            stats?.view()?.setVisible(false);
+            wiki?.view()?.setVisible(false);
+            hud?.close();
+            buildTrayMenu();
+        } });
         addons = loadAddons({ views, icon: ICON });
         const watching = () => win && win.isVisible() && !win.isMinimized() && win.isFocused();
         notifier = startNotifier({

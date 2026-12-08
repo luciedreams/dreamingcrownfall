@@ -1,5 +1,9 @@
     // Newest first. The first entry is what What's new shows after a fresh install.
     const CHANGELOG = [
+        { v: '0.20.0', date: '2026-12-08', items: [
+            'Call the Run is switched off in the app.',
+            'Updates can now be marked as required. The app then asks you to update before you keep playing.',
+        ] },
         { v: '0.19.1', date: '2026-12-03', items: [
             'Fixed: the Stats button in the top bar showed even with Stats switched off in Settings, and a click on it only jumped back to the game. It now only shows when Stats is on.',
         ] },

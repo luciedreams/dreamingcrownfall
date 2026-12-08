@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Update required</title>
+<style>
+    :root {
+        --bg1: #201634; --bg2: #120d1c; --line: rgba(180, 138, 232, 0.2);
+        --text: #ece4f7; --muted: #a99cc0; --dim: #7d7194; --violet: #b48ae8; --violet2: #8b5cf6; --gold: #ffd36e;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+        background: radial-gradient(1200px 600px at 50% -10%, rgba(139, 92, 246, 0.18), transparent 60%), linear-gradient(180deg, var(--bg1), var(--bg2));
+        color: var(--text); font: 15px/1.5 system-ui, sans-serif; user-select: none;
+        display: grid; place-items: center; -webkit-app-region: drag;
+    }
+    main { width: min(460px, 90vw); text-align: center; -webkit-app-region: no-drag; }
+    img { width: 84px; height: 84px; -webkit-user-drag: none; }
+    .kicker { margin-top: 18px; color: var(--gold); font-size: 11px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; }
+    h1 { margin: 6px 0 12px; font-size: 26px; }
+    p { margin: 0 0 10px; color: var(--muted); }
+    .versions { margin: 16px 0 22px; color: var(--dim); font-size: 13px; }
+    .versions b { color: var(--text); font-weight: 600; }
+    .status { min-height: 22px; margin-bottom: 14px; color: var(--text); }
+    .bar { height: 6px; margin: 0 auto 16px; width: 70%; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+    .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--violet2), var(--violet)); transition: width 0.3s; }
+    .buttons { display: flex; gap: 10px; justify-content: center; }
+    button { font: inherit; font-weight: 600; padding: 9px 20px; border-radius: 8px; cursor: pointer;
+        color: var(--text); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); }
+    button:hover { border-color: var(--violet); }
+    button.main { background: linear-gradient(180deg, #9a6cf0, var(--violet2)); border-color: transparent; color: #fff; }
+    [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+    <img src="assets/icon.png" alt="">
+    <div class="kicker">DreamingCrownfall</div>
+    <h1>Update required</h1>
+    <p>This version can't be used anymore. Please update to keep playing.</p>
+    <div class="versions">Installed <b id="current">…</b> · required <b id="required">…</b> or newer</div>
+    <div class="status" id="status">Looking for the update…</div>
+    <div class="bar" id="bar" hidden><i id="fill"></i></div>
+    <div class="buttons">
+        <button class="main" id="install" hidden>Restart and update</button>
+        <button class="main" id="download" hidden>Download the update</button>
+        <button id="retry" hidden>Try again</button>
+        <button id="quit">Quit</button>
+    </div>
+</main>
+<script>
+    const $ = (id) => document.getElementById(id);
+    function render(s) {
+        if (!s) return;
+        let text = 'Looking for the update…';
+        const show = { install: false, download: false, retry: false, bar: false };
+        if (s.status === 'downloading') { text = `Downloading ${s.version || 'the update'}… ${s.percent || 0} %`; show.bar = true; $('fill').style.width = `${s.percent || 0}%`; }
+        else if (s.status === 'ready') { text = `${s.version} is ready.` + (s.needsPassword ? ' Installing asks for your password.' : ''); show.install = true; }
+        else if (s.status === 'available') { text = `${s.version} is available. This installation can't update itself.`; show.download = true; }
+        else if (s.status === 'installfailed') { text = 'Installing didn\'t work. Open the downloaded file to install it.'; show.install = true; }
+        else if (s.status === 'latest') { text = 'The update isn\'t out yet. It\'s checked again every 2 minutes.'; show.retry = true; }
+        else if (s.status === 'error') { text = 'Couldn\'t reach the update server. It\'s checked again every 2 minutes.'; show.retry = true; show.download = true; }
+        else if (s.status === 'dev') { text = 'Started from the project folder: update with git.'; }
+        $('status').textContent = text;
+        $('install').textContent = s.status === 'installfailed' ? 'Open the downloaded file' : 'Restart and update';
+        for (const k of ['install', 'download', 'retry']) $(k).hidden = !show[k];
+        $('bar').hidden = !show.bar;
+    }
+    lock.info().then((i) => { $('current').textContent = i.current; $('required').textContent = i.required; });
+    lock.state().then(render);
+    lock.onState(render);
+    $('install').onclick = () => lock.install();
+    $('download').onclick = () => lock.releases();
+    $('retry').onclick = () => { $('status').textContent = 'Looking for the update…'; lock.check().then(render); };
+    $('quit').onclick = () => lock.quit();
+</script>
+</body>
+</html>
